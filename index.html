@@ -367,17 +367,28 @@
       pad(p.h) + ":" + pad(p.m) + ":" + pad(p.s) +
       "（日本標準時）";
 
-    // Year progress: at Jan 1 00:00 JST the year flips, so this resets to
-    // the new year (e.g. "2027年の進み具合", 0.00%) and counts up from there.
-    var yearStart = newYearMs(p.year);
-    var yearEnd = newYearMs(p.year + 1);
-    var pct = Math.min(100, Math.max(0, (now - yearStart) / (yearEnd - yearStart) * 100));
-    els.progressName.textContent = p.year + "年の進み具合";
+    // 今年の進み具合：年が終わる前は100%にしない（四捨五入で100.00%に
+    // ならないよう99.99%で止める）。0:00になったら前の年を100%にして
+    // 0:00:30までそのまま見せ、それから新しい年（0.00%〜）に切り替える。
+    var msIntoYear = now - newYearMs(p.year);
+    var progressDisplayYear;
+    var pct;
+    if (msIntoYear < 30000) {
+      // 1月1日 0:00:00〜0:00:30未満：前の年が100%で完了
+      progressDisplayYear = p.year - 1;
+      pct = 100;
+    } else {
+      progressDisplayYear = p.year;
+      var yearStart = newYearMs(p.year);
+      var yearEnd = newYearMs(p.year + 1);
+      pct = Math.min(99.99, Math.max(0, (now - yearStart) / (yearEnd - yearStart) * 100));
+    }
+    els.progressName.textContent = progressDisplayYear + "年の進み具合";
     els.progressPct.textContent = pct.toFixed(2) + "%";
-    if (progressYear !== p.year) {
-      // Year changed (or first render): snap the bar to the new year's
-      // value instead of animating it backwards from ~100%.
-      progressYear = p.year;
+    if (progressYear !== progressDisplayYear) {
+      // 表示する年が切り替わった（または初回）：バーが100%から
+      // 逆向きにアニメーションしないよう、新しい年の値に即合わせる。
+      progressYear = progressDisplayYear;
       els.progressFill.style.transition = "none";
       els.progressFill.style.width = pct.toFixed(3) + "%";
       void els.progressFill.offsetWidth;
@@ -385,7 +396,7 @@
     } else {
       els.progressFill.style.width = pct.toFixed(3) + "%";
     }
-    els.progressBar.setAttribute("aria-label", p.year + "年の進み具合");
+    els.progressBar.setAttribute("aria-label", progressDisplayYear + "年の進み具合");
     els.progressBar.setAttribute("aria-valuenow", pct.toFixed(1));
 
     if (isNewYearsDay) {
