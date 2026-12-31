@@ -1,0 +1,756 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="data:,">
+<title>年越しカウントダウン</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800&family=Zen+Maru+Gothic:wght@700;900&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    min-height: 100dvh;
+    font-family: "M PLUS Rounded 1c", "Hiragino Maru Gothic ProN", "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif;
+    color: #fff7e8;
+    background:
+      radial-gradient(1100px 620px at 50% 115%, rgba(255,166,66,.38), rgba(255,166,66,0) 62%),
+      radial-gradient(900px 560px at 85% -10%, rgba(168,85,247,.45), rgba(168,85,247,0) 60%),
+      radial-gradient(760px 520px at 8% 12%, rgba(99,102,241,.40), rgba(99,102,241,0) 60%),
+      linear-gradient(180deg, #12082e 0%, #24104f 46%, #3b1663 74%, #57206b 100%);
+    overflow-x: hidden;
+    padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
+  }
+  #sky { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 2; }
+  .stars { position: fixed; inset: 0; pointer-events: none; z-index: 0; }
+  .stars i {
+    position: absolute; border-radius: 50%; background: #fff;
+    animation: twinkle var(--d,3s) ease-in-out infinite alternate;
+  }
+  @keyframes twinkle { from { opacity: .15; transform: scale(.7);} to { opacity: .95; transform: scale(1.25);} }
+  .moon {
+    position: fixed; top: 34px; right: 6vw; width: 74px; height: 74px; border-radius: 50%;
+    background: radial-gradient(circle at 38% 34%, #fffbe8, #ffe9a8 58%, #f6c453);
+    box-shadow: 0 0 44px 12px rgba(255,220,130,.45);
+    z-index: 0; pointer-events: none;
+  }
+  .moon::after {
+    content: ""; position: absolute; inset: 0; border-radius: 50%;
+    background:
+      radial-gradient(circle 9px at 62% 62%, rgba(214,164,65,.35) 98%, transparent),
+      radial-gradient(circle 6px at 34% 70%, rgba(214,164,65,.30) 98%, transparent),
+      radial-gradient(circle 5px at 72% 30%, rgba(214,164,65,.28) 98%, transparent);
+  }
+  main {
+    position: relative; z-index: 1;
+    min-height: 100dvh;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    text-align: center;
+    padding: 40px 18px 56px;
+    gap: 6px;
+  }
+  .year-line {
+    font-family: "Zen Maru Gothic", "M PLUS Rounded 1c", "Hiragino Maru Gothic ProN", sans-serif; font-weight: 900;
+    font-size: clamp(15px, 4.4vw, 21px); letter-spacing: .14em;
+    color: #ffd98a; margin: 0;
+  }
+  .year-line .arrow { color: #d8b4fe; margin: 0 .35em; }
+  h1 {
+    font-family: "Zen Maru Gothic", "M PLUS Rounded 1c", "Hiragino Maru Gothic ProN", sans-serif; font-weight: 900;
+    font-size: clamp(30px, 8.6vw, 54px); line-height: 1.18; margin: 6px 0 2px;
+    text-shadow: 0 4px 26px rgba(0,0,0,.45);
+  }
+  .ato { font-size: clamp(16px, 4.6vw, 22px); font-weight: 700; color: #e9d5ff; margin: 14px 0 0; letter-spacing: .3em; text-indent: .3em; }
+  .big {
+    font-family: "Zen Maru Gothic", "M PLUS Rounded 1c", "Hiragino Maru Gothic ProN", sans-serif; font-weight: 900;
+    font-variant-numeric: tabular-nums;
+    font-size: clamp(56px, 17.5vw, 150px);
+    line-height: 1.12; margin: 0; white-space: nowrap;
+    background: linear-gradient(180deg, #ffffff 18%, #ffe9a8 62%, #ffb84d 100%);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+    filter: drop-shadow(0 6px 22px rgba(255,170,60,.35));
+  }
+  .big .unit { font-size: .38em; margin: 0 .06em 0 .02em; }
+  .big.tick { animation: pop .32s ease-out; }
+  @keyframes pop { 0% { transform: scale(1.022);} 100% { transform: scale(1);} }
+  body.final .big { animation: pulse .5s ease-in-out infinite alternate; }
+  @keyframes pulse { from { transform: scale(1);} to { transform: scale(1.045);} }
+  .breakdown {
+    font-size: clamp(17px, 5vw, 25px); font-weight: 700; color: #fff;
+    font-variant-numeric: tabular-nums; margin: 8px 0 0;
+  }
+  .message { font-size: clamp(15px, 4.4vw, 19px); font-weight: 700; color: #f3e8ff; margin: 10px 0 0; min-height: 1.5em; }
+  .clock {
+    margin: 26px 0 0; font-variant-numeric: tabular-nums;
+    font-size: 15px; font-weight: 700; color: #cdbcf5; letter-spacing: .04em;
+  }
+  .progress-wrap { width: min(560px, 88vw); margin-top: 18px; }
+  .progress-label {
+    display: flex; justify-content: space-between; gap: 12px;
+    font-size: 13px; font-weight: 700; color: #d8c9f7; margin-bottom: 7px;
+    font-variant-numeric: tabular-nums;
+  }
+  .progress {
+    height: 14px; border-radius: 999px; overflow: hidden;
+    background: rgba(255,255,255,.14);
+    box-shadow: inset 0 1px 4px rgba(0,0,0,.35);
+  }
+  .progress > div {
+    height: 100%; width: 0%; border-radius: 999px;
+    background: linear-gradient(90deg, #a855f7, #ec4899 55%, #f59e0b);
+    transition: width .6s ease;
+  }
+  .buttons { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; margin-top: 30px; }
+  button {
+    font-family: inherit; font-size: 16px; font-weight: 700;
+    min-height: 48px; padding: 12px 22px; border-radius: 999px; cursor: pointer;
+    border: 2px solid rgba(255,255,255,.35);
+    background: rgba(255,255,255,.10); color: #fff;
+    backdrop-filter: blur(6px);
+    transition: transform .12s ease, background .15s ease;
+  }
+  button:active { transform: scale(.95); }
+  button.primary {
+    background: linear-gradient(135deg, #f59e0b, #ec4899);
+    border-color: rgba(255,255,255,.55);
+    box-shadow: 0 8px 26px rgba(236,72,153,.42);
+  }
+  button[aria-pressed="true"] { background: rgba(255,217,138,.28); border-color: #ffd98a; color: #fff3d6; }
+  .celebrate { display: none; }
+  body.celebrating .countdown-part { display: none; }
+  body.celebrating .celebrate { display: block; }
+  .celebrate h1 { font-size: clamp(26px, 7vw, 48px); }
+  .celebrate .big { font-size: clamp(40px, 12vw, 96px); white-space: normal; }
+  .celebrate .message { font-size: clamp(20px, 5.6vw, 28px); color: #ffd98a; margin-top: 14px; }
+  .next-line { margin-top: 18px; font-size: 15px; font-weight: 700; color: #e9d5ff; font-variant-numeric: tabular-nums; }
+  .expert-seconds {
+    margin: 22px 0 0; padding: 9px 18px; border-radius: 999px;
+    background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.16);
+    font-size: 14px; font-weight: 700; color: #cdbcf5;
+    font-variant-numeric: tabular-nums; letter-spacing: .03em;
+  }
+  .expert-seconds .label { color: #d8b4fe; margin-right: .6em; }
+  .expert-seconds .value { color: #fff3d6; font-size: 17px; }
+  @media (prefers-reduced-motion: reduce) {
+    .stars i, .big.tick, body.final .big { animation: none; }
+  }
+</style>
+</head>
+<body>
+<div class="stars" id="stars" aria-hidden="true"></div>
+<div class="moon" aria-hidden="true"></div>
+<canvas id="sky" aria-hidden="true"></canvas>
+
+<main>
+  <p class="year-line"><span id="fromYear">2026</span><span class="arrow">→</span><span id="toYear">2027</span></p>
+
+  <div class="countdown-part">
+    <h1>年越しまで</h1>
+    <p class="ato">あ と</p>
+    <p class="big" id="big" aria-live="off">--<span class="unit">分</span>--<span class="unit">秒</span></p>
+    <p class="breakdown" id="breakdown"></p>
+    <p class="message" id="message"></p>
+  </div>
+
+  <div class="celebrate">
+    <h1>明けまして<br>おめでとうございます🎉</h1>
+    <p class="big" id="celebrateYear">2027年</p>
+    <p class="message">今年もがんばろ〜</p>
+    <p class="next-line" id="nextLine"></p>
+  </div>
+
+  <p class="clock" id="clock"></p>
+
+  <div class="progress-wrap">
+    <div class="progress-label"><span id="progressName">今年の進み具合</span><span id="progressPct"></span></div>
+    <div class="progress" role="progressbar" aria-label="今年の進み具合" aria-valuemin="0" aria-valuemax="100" id="progressBar"><div id="progressFill"></div></div>
+  </div>
+
+  <div class="buttons">
+    <button type="button" class="primary" id="fireworkBtn">🎆 花火をあげる</button>
+    <button type="button" id="soundBtn" aria-pressed="false">🔔 カウント音 OFF</button>
+    <button type="button" id="fireworkSoundBtn" aria-pressed="false">🎆 花火の音 OFF</button>
+  </div>
+
+  <p class="expert-seconds"><span class="label">玄人向け</span>あと <span class="value" id="expertSeconds">--</span> 秒</p>
+</main>
+
+<script>
+(function () {
+  "use strict";
+  var JST = 9 * 60 * 60 * 1000;
+
+  function jstParts(nowMs) {
+    var d = new Date(nowMs + JST);
+    return {
+      year: d.getUTCFullYear(), month: d.getUTCMonth(), day: d.getUTCDate(),
+      h: d.getUTCHours(), m: d.getUTCMinutes(), s: d.getUTCSeconds()
+    };
+  }
+  // Epoch ms of Jan 1 00:00 JST of the given year
+  function newYearMs(year) { return Date.UTC(year, 0, 1) - JST; }
+  function pad(n) { return (n < 10 ? "0" : "") + n; }
+
+  // 日本標準時に同期して表示する。画面には「日本標準時」とだけ出し、
+  // 時刻の取得先の名前は表示しない。取得できないときは端末の時計を使う。
+  var syncAnchor = null; // { epochMs: 同期した時刻, perfMs: その瞬間の performance.now() }
+  function nowMs() {
+    if (syncAnchor) return syncAnchor.epochMs + (performance.now() - syncAnchor.perfMs);
+    return Date.now();
+  }
+  var TIME_SOURCES = [
+    {
+      url: "https://timeapi.io/api/Time/current/zone?timeZone=Asia%2FTokyo",
+      parse: function (d) {
+        return Date.UTC(d.year, d.month - 1, d.day, d.hour, d.minute, d.seconds, d.milliSeconds || 0) - JST;
+      }
+    },
+    {
+      url: "https://ntp-a1.nict.go.jp/cgi-bin/json",
+      parse: function (d) { return d.st * 1000; }
+    },
+    {
+      url: "https://ntp-b1.nict.go.jp/cgi-bin/json",
+      parse: function (d) { return d.st * 1000; }
+    }
+  ];
+  function fetchSource(src) {
+    var ctrl = (typeof AbortController !== "undefined") ? new AbortController() : null;
+    var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, 4000) : null;
+    var t0 = performance.now();
+    return fetch(src.url, { cache: "no-store", signal: ctrl ? ctrl.signal : undefined })
+      .then(function (res) {
+        if (!res.ok) throw new Error("http " + res.status);
+        return res.json();
+      })
+      .then(function (data) {
+        var t1 = performance.now();
+        if (timer) clearTimeout(timer);
+        var serverMs = src.parse(data);
+        if (!isFinite(serverMs) ||
+            serverMs < Date.UTC(2020, 0, 1) || serverMs > Date.UTC(2100, 0, 1)) {
+          throw new Error("bad time");
+        }
+        // 往復時間の半分を足して、受け取った瞬間の時刻に直す
+        return { epochMs: serverMs + (t1 - t0) / 2, perfMs: t1 };
+      })
+      .catch(function (e) {
+        if (timer) clearTimeout(timer);
+        throw e;
+      });
+  }
+  var syncing = false;
+  function syncTime() {
+    if (syncing || typeof fetch === "undefined") return;
+    syncing = true;
+    var i = 0;
+    function next() {
+      if (i >= TIME_SOURCES.length) { syncing = false; return; }
+      fetchSource(TIME_SOURCES[i++]).then(function (anchor) {
+        syncAnchor = anchor;
+        syncing = false;
+      }).catch(next);
+    }
+    next();
+  }
+  syncTime();
+  setInterval(syncTime, 5 * 60 * 1000);
+  document.addEventListener("visibilitychange", function () {
+    if (!document.hidden) syncTime();
+  });
+
+  var els = {
+    big: document.getElementById("big"),
+    breakdown: document.getElementById("breakdown"),
+    message: document.getElementById("message"),
+    clock: document.getElementById("clock"),
+    fromYear: document.getElementById("fromYear"),
+    toYear: document.getElementById("toYear"),
+    celebrateYear: document.getElementById("celebrateYear"),
+    nextLine: document.getElementById("nextLine"),
+    progressName: document.getElementById("progressName"),
+    progressPct: document.getElementById("progressPct"),
+    progressFill: document.getElementById("progressFill"),
+    progressBar: document.getElementById("progressBar")
+  };
+
+  function messageFor(diffMs, p) {
+    var sec = diffMs / 1000;
+    if (sec <= 10) return "いくよ…！";
+    if (sec <= 60) return "あと1分きった！そばの準備はいい？";
+    if (sec <= 300) return "あと5分！除夜の鐘が聞こえてきそう";
+    if (sec <= 1800) return "あと30分きったよ";
+    if (sec <= 3600) return "あと1時間きった！";
+    if (p.month === 11 && p.day === 31) return "大晦日だよ。今年もおつかれさま";
+    if (p.month === 11) return "今年もあと少し";
+    return "新しい年まで、のんびり待とう";
+  }
+
+  var lastSecondShown = -1;
+  var celebrating = false;
+  var progressYear = null;
+
+  function render() {
+    var now = nowMs();
+    var p = jstParts(now);
+    var isNewYearsDay = (p.month === 0 && p.day === 1);
+    var targetYear = isNewYearsDay ? p.year + 1 : (now < newYearMs(p.year + 1) ? p.year + 1 : p.year + 1);
+    // Countdown target: next Jan 1 JST (on Jan 1 itself we celebrate instead)
+    var target = newYearMs(p.year + 1);
+    var diff = target - now;
+
+    els.clock.textContent = "いま " + p.year + "年" + (p.month + 1) + "月" + p.day + "日 " +
+      pad(p.h) + ":" + pad(p.m) + ":" + pad(p.s) +
+      "（日本標準時）";
+
+    // Year progress: at Jan 1 00:00 JST the year flips, so this resets to
+    // the new year (e.g. "2027年の進み具合", 0.00%) and counts up from there.
+    var yearStart = newYearMs(p.year);
+    var yearEnd = newYearMs(p.year + 1);
+    var pct = Math.min(100, Math.max(0, (now - yearStart) / (yearEnd - yearStart) * 100));
+    els.progressName.textContent = p.year + "年の進み具合";
+    els.progressPct.textContent = pct.toFixed(2) + "%";
+    if (progressYear !== p.year) {
+      // Year changed (or first render): snap the bar to the new year's
+      // value instead of animating it backwards from ~100%.
+      progressYear = p.year;
+      els.progressFill.style.transition = "none";
+      els.progressFill.style.width = pct.toFixed(3) + "%";
+      void els.progressFill.offsetWidth;
+      els.progressFill.style.transition = "";
+    } else {
+      els.progressFill.style.width = pct.toFixed(3) + "%";
+    }
+    els.progressBar.setAttribute("aria-label", p.year + "年の進み具合");
+    els.progressBar.setAttribute("aria-valuenow", pct.toFixed(1));
+
+    if (isNewYearsDay) {
+      if (!celebrating) {
+        celebrating = true;
+        document.body.classList.add("celebrating");
+        document.body.classList.remove("final");
+        launchBarrage();
+        chime();
+      }
+      els.fromYear.textContent = p.year - 1;
+      els.toYear.textContent = p.year;
+      els.celebrateYear.textContent = p.year + "年";
+      document.title = "明けましておめでとうございます🎉今年もがんばろ〜";
+      var totalMin = Math.floor(diff / 60000);
+      els.nextLine.textContent = "次の年越し（" + (p.year + 1) + "年）まで あと " +
+        totalMin.toLocaleString("ja-JP") + "分";
+      return;
+    }
+    celebrating = false;
+    document.body.classList.remove("celebrating");
+
+    els.fromYear.textContent = p.year;
+    els.toYear.textContent = p.year + 1;
+
+    var totalSec = Math.max(0, Math.ceil(diff / 1000));
+    var days = Math.floor(totalSec / 86400);
+    var hours = Math.floor((totalSec % 86400) / 3600);
+    var mins = Math.floor((totalSec % 3600) / 60);
+    var secs = totalSec % 60;
+    var totalMins = Math.floor(totalSec / 60);
+
+    if (days >= 1) {
+      els.big.innerHTML = days + '<span class="unit">日</span>' + hours + '<span class="unit">時間</span>' +
+        pad(mins) + '<span class="unit">分</span>' + pad(secs) + '<span class="unit">秒</span>';
+      els.breakdown.textContent = "ぜんぶで " + totalMins.toLocaleString("ja-JP") + "分 " + pad(secs) + "秒";
+    } else {
+      els.big.innerHTML = totalMins + '<span class="unit">分</span>' + pad(secs) + '<span class="unit">秒</span>';
+      els.breakdown.textContent = hours > 0
+        ? hours + "時間" + pad(mins) + "分" + pad(secs) + "秒"
+        : mins + "分" + pad(secs) + "秒";
+    }
+    els.message.textContent = messageFor(diff, p);
+    document.title = "年越しまで あと" + totalMins + "分" + pad(secs) + "秒";
+
+    document.body.classList.toggle("final", totalSec <= 10 && totalSec > 0);
+
+    if (totalSec !== lastSecondShown) {
+      lastSecondShown = totalSec;
+      els.big.classList.remove("tick");
+      void els.big.offsetWidth;
+      els.big.classList.add("tick");
+      if (soundOn && totalSec > 0) beep();
+      if (totalSec === 60 || totalSec === 300) launchShow(3);
+    }
+  }
+
+  /* ---------- stars ---------- */
+  var starsEl = document.getElementById("stars");
+  var starHtml = "";
+  for (var i = 0; i < 110; i++) {
+    var size = (Math.random() * 2.2 + 1).toFixed(1);
+    starHtml += '<i style="left:' + (Math.random() * 100).toFixed(2) + '%;top:' +
+      (Math.random() * 78).toFixed(2) + '%;width:' + size + 'px;height:' + size +
+      'px;--d:' + (2 + Math.random() * 3.5).toFixed(2) + 's;animation-delay:-' +
+      (Math.random() * 4).toFixed(2) + 's"></i>';
+  }
+  starsEl.innerHTML = starHtml;
+
+  /* ---------- fireworks ---------- */
+  var canvas = document.getElementById("sky");
+  var ctx = canvas.getContext("2d");
+  var particles = [];
+  var rockets = [];
+  var rafId = null;
+  var COLORS = ["#ffd98a", "#f9a8d4", "#c4b5fd", "#93c5fd", "#fda4af", "#fde68a", "#a7f3d0"];
+
+  function resize() {
+    canvas.width = window.innerWidth * (window.devicePixelRatio || 1);
+    canvas.height = window.innerHeight * (window.devicePixelRatio || 1);
+  }
+  window.addEventListener("resize", resize);
+  resize();
+
+  function launch(xRatio) {
+    var dpr = window.devicePixelRatio || 1;
+    var rocket = {
+      x: (xRatio != null ? xRatio : 0.12 + Math.random() * 0.76) * canvas.width,
+      y: canvas.height,
+      vy: -(canvas.height * (0.011 + Math.random() * 0.004)),
+      targetY: canvas.height * (0.14 + Math.random() * 0.3),
+      color: COLORS[Math.floor(Math.random() * COLORS.length)],
+      dpr: dpr
+    };
+    rockets.push(rocket);
+    // 打ち上げ音「ヒュー」は、開くまでの飛行時間に合わせる
+    var flightSec = ((canvas.height - rocket.targetY) / Math.abs(rocket.vy)) / 60;
+    fireworkLaunchSound(flightSec, (rocket.x / canvas.width * 2 - 1) * 0.7);
+    startLoop();
+  }
+  function explode(x, y, color, dpr) {
+    // 開いた瞬間に「ドーン」＋「パチパチ」
+    fireworkBoomSound(x / canvas.width);
+    var n = 70 + Math.floor(Math.random() * 40);
+    for (var j = 0; j < n; j++) {
+      var a = (j / n) * Math.PI * 2 + Math.random() * 0.12;
+      var sp = (1.6 + Math.random() * 3.6) * dpr;
+      particles.push({
+        x: x, y: y,
+        vx: Math.cos(a) * sp, vy: Math.sin(a) * sp,
+        life: 1, decay: 0.008 + Math.random() * 0.01,
+        color: Math.random() < 0.22 ? "#ffffff" : color,
+        r: (1.4 + Math.random() * 1.8) * dpr, dpr: dpr
+      });
+    }
+  }
+  function frame() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    var dpr = window.devicePixelRatio || 1;
+    rockets = rockets.filter(function (r) {
+      r.y += r.vy;
+      ctx.globalAlpha = 0.9;
+      ctx.fillStyle = r.color;
+      ctx.beginPath(); ctx.arc(r.x, r.y, 2.4 * dpr, 0, Math.PI * 2); ctx.fill();
+      if (r.y <= r.targetY) { explode(r.x, r.y, r.color, dpr); return false; }
+      return true;
+    });
+    particles = particles.filter(function (pt) {
+      pt.x += pt.vx; pt.y += pt.vy;
+      pt.vy += 0.035 * pt.dpr;
+      pt.vx *= 0.985; pt.vy *= 0.99;
+      pt.life -= pt.decay;
+      if (pt.life <= 0) return false;
+      ctx.globalAlpha = Math.max(0, pt.life);
+      ctx.fillStyle = pt.color;
+      ctx.beginPath(); ctx.arc(pt.x, pt.y, pt.r, 0, Math.PI * 2); ctx.fill();
+      return true;
+    });
+    ctx.globalAlpha = 1;
+    if (rockets.length || particles.length) {
+      rafId = requestAnimationFrame(frame);
+    } else {
+      rafId = null;
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+    }
+  }
+  function startLoop() { if (rafId == null) rafId = requestAnimationFrame(frame); }
+  function launchShow(count) {
+    for (var k = 0; k < count; k++) {
+      (function (delay) { setTimeout(function () { launch(); }, delay); })(k * 260 + Math.random() * 160);
+    }
+  }
+  // 横一列に一斉に開く＋同じ位置から次の弾も打ち上げる
+  function salvo() {
+    var dpr = window.devicePixelRatio || 1;
+    var xs = [0.1, 0.3, 0.5, 0.7, 0.9];
+    for (var i = 0; i < xs.length; i++) {
+      explode(xs[i] * canvas.width, canvas.height * (0.16 + Math.random() * 0.22),
+        COLORS[Math.floor(Math.random() * COLORS.length)], dpr);
+      launch(xs[i] + (Math.random() * 0.06 - 0.03));
+    }
+    startLoop();
+  }
+  // 0:00ちょうど：一斉に開いて、そのまま5秒間打ち上げ続ける
+  var barrageTimer = null;
+  function launchBarrage() {
+    if (barrageTimer != null) return;
+    salvo();
+    var start = Date.now();
+    barrageTimer = setInterval(function () {
+      if (Date.now() - start >= 5000) {
+        clearInterval(barrageTimer);
+        salvo();
+        barrageTimer = null;
+        return;
+      }
+      launch();
+      if (Math.random() < 0.6) launch();
+    }, 180);
+  }
+  document.getElementById("fireworkBtn").addEventListener("click", function () {
+    // 花火をあげるだけ。音は「花火の音」スイッチがONのときだけ鳴る
+    // （OFF表示なのに鳴る、ということがないようにここでは有効化しない）
+    ensureAudio();
+    launchShow(5);
+  });
+
+  /* ---------- sound (opt-in) ---------- */
+  var soundOn = false;
+  // カウント音と花火の音は別々のスイッチ。どちらも初期状態はOFFで、
+  // OFFの音は絶対に鳴らない（花火ボタンや自動花火でも有効化されない）。
+  var fireworksSoundOn = false;
+  var audioCtx = null;
+  var masterGain = null;
+  // スイッチごとに音の通り道を分け、OFFにした瞬間に
+  // 鳴りかけ・予約済みの音（パチパチや鐘の余韻）も止められるようにする
+  var countGain = null;
+  var fireworkGain = null;
+  var noiseBuffer = null;
+  var soundBtn = document.getElementById("soundBtn");
+  var fireworkSoundBtn = document.getElementById("fireworkSoundBtn");
+  function ensureAudio() {
+    if (!audioCtx) {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) {
+        audioCtx = new AC();
+        // 何発も重なっても音が割れないようコンプレッサーを通す
+        masterGain = audioCtx.createGain();
+        masterGain.gain.value = 0.9;
+        var comp = audioCtx.createDynamicsCompressor();
+        comp.threshold.value = -16;
+        comp.ratio.value = 8;
+        masterGain.connect(comp);
+        comp.connect(audioCtx.destination);
+        countGain = audioCtx.createGain();
+        countGain.gain.value = soundOn ? 1 : 0;
+        countGain.connect(masterGain);
+        fireworkGain = audioCtx.createGain();
+        fireworkGain.gain.value = fireworksSoundOn ? 1 : 0;
+        fireworkGain.connect(masterGain);
+      }
+    }
+    if (audioCtx && audioCtx.state === "suspended") audioCtx.resume();
+    return audioCtx;
+  }
+  function countOut() { return countGain || masterGain || audioCtx.destination; }
+  function fireworkOut() { return fireworkGain || masterGain || audioCtx.destination; }
+  // スイッチの状態を音の通り道に即反映する（OFFで鳴りかけの音も消える）
+  function applySoundGains() {
+    if (!audioCtx) return;
+    var t = audioCtx.currentTime;
+    if (countGain) {
+      countGain.gain.cancelScheduledValues(t);
+      countGain.gain.setValueAtTime(soundOn ? 1 : 0, t);
+    }
+    if (fireworkGain) {
+      fireworkGain.gain.cancelScheduledValues(t);
+      fireworkGain.gain.setValueAtTime(fireworksSoundOn ? 1 : 0, t);
+    }
+  }
+  function getNoise(ac) {
+    if (!noiseBuffer) {
+      var len = ac.sampleRate * 2;
+      noiseBuffer = ac.createBuffer(1, len, ac.sampleRate);
+      var d = noiseBuffer.getChannelData(0);
+      for (var i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+    }
+    return noiseBuffer;
+  }
+  function panner(ac, pan) {
+    if (ac.createStereoPanner) {
+      var p = ac.createStereoPanner();
+      p.pan.value = Math.max(-0.8, Math.min(0.8, pan));
+      p.connect(fireworkOut());
+      return p;
+    }
+    return fireworkOut();
+  }
+  function noiseSource(ac) {
+    var src = ac.createBufferSource();
+    src.buffer = getNoise(ac);
+    src.loop = true;
+    return src;
+  }
+
+  // 打ち上げ音「ヒューー」：笛みたいな音が上がっていく＋シューという風切り音
+  function fireworkLaunchSound(dur, pan) {
+    if (!fireworksSoundOn) return;
+    var ac = ensureAudio();
+    if (!ac) return;
+    dur = Math.max(0.35, Math.min(1.4, dur || 0.8));
+    var t = ac.currentTime;
+    var out = panner(ac, pan);
+
+    var osc = ac.createOscillator();
+    var g = ac.createGain();
+    osc.type = "sine";
+    var f0 = 520 + Math.random() * 160;
+    osc.frequency.setValueAtTime(f0, t);
+    osc.frequency.exponentialRampToValueAtTime(f0 * 2.6, t + dur * 0.92);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(0.045, t + 0.08);
+    g.gain.setValueAtTime(0.045, t + dur * 0.72);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    osc.connect(g); g.connect(out);
+    osc.start(t); osc.stop(t + dur + 0.05);
+
+    var src = noiseSource(ac);
+    var bp = ac.createBiquadFilter();
+    bp.type = "bandpass"; bp.Q.value = 1.1;
+    bp.frequency.setValueAtTime(700, t);
+    bp.frequency.exponentialRampToValueAtTime(2600, t + dur * 0.9);
+    var ng = ac.createGain();
+    ng.gain.setValueAtTime(0.0001, t);
+    ng.gain.linearRampToValueAtTime(0.028, t + dur * 0.4);
+    ng.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    src.connect(bp); bp.connect(ng); ng.connect(out);
+    src.start(t, Math.random()); src.stop(t + dur + 0.05);
+  }
+
+  // 爆発音「ドーン」＋割れる音「バーン」＋あとの「パチパチ」
+  function fireworkBoomSound(xRatio) {
+    if (!fireworksSoundOn) return;
+    var ac = ensureAudio();
+    if (!ac) return;
+    var t = ac.currentTime;
+    var out = panner(ac, (xRatio * 2 - 1) * 0.7);
+    var size = 0.85 + Math.random() * 0.4; // 1発ごとに大きさを少し変える
+
+    // ドーン：低いノイズがだんだん低く・小さくなる
+    var boom = noiseSource(ac);
+    var lp = ac.createBiquadFilter();
+    lp.type = "lowpass";
+    lp.frequency.setValueAtTime(520, t);
+    lp.frequency.exponentialRampToValueAtTime(55, t + 0.9 * size);
+    var bg = ac.createGain();
+    bg.gain.setValueAtTime(0.0001, t);
+    bg.gain.linearRampToValueAtTime(0.85, t + 0.012);
+    bg.gain.exponentialRampToValueAtTime(0.0001, t + 1.25 * size);
+    boom.connect(lp); lp.connect(bg); bg.connect(out);
+    boom.start(t, Math.random()); boom.stop(t + 1.3 * size);
+
+    // お腹に響く低い音
+    var sub = ac.createOscillator();
+    var sg = ac.createGain();
+    sub.type = "sine";
+    sub.frequency.setValueAtTime(95, t);
+    sub.frequency.exponentialRampToValueAtTime(34, t + 0.8 * size);
+    sg.gain.setValueAtTime(0.0001, t);
+    sg.gain.linearRampToValueAtTime(0.55, t + 0.015);
+    sg.gain.exponentialRampToValueAtTime(0.0001, t + 0.95 * size);
+    sub.connect(sg); sg.connect(out);
+    sub.start(t); sub.stop(t + size);
+
+    // バーン：最初の鋭い割れる音
+    var crack = noiseSource(ac);
+    var hp = ac.createBiquadFilter();
+    hp.type = "highpass"; hp.frequency.value = 900;
+    var cg = ac.createGain();
+    cg.gain.setValueAtTime(0.32, t);
+    cg.gain.exponentialRampToValueAtTime(0.0001, t + 0.14);
+    crack.connect(hp); hp.connect(cg); cg.connect(out);
+    crack.start(t, Math.random()); crack.stop(t + 0.2);
+
+    // パチパチ：火花のはじける音をランダムに散らす
+    // （5秒間の連射中は重なりすぎないよう少なめに）
+    var n = barrageTimer != null
+      ? 6 + Math.floor(Math.random() * 5)
+      : 16 + Math.floor(Math.random() * 10);
+    for (var i = 0; i < n; i++) {
+      var ct = t + 0.18 + Math.random() * 1.25;
+      var cdur = 0.03 + Math.random() * 0.04;
+      var pop = noiseSource(ac);
+      var pbp = ac.createBiquadFilter();
+      pbp.type = "bandpass"; pbp.Q.value = 5;
+      pbp.frequency.value = 2200 + Math.random() * 3200;
+      var pg = ac.createGain();
+      pg.gain.setValueAtTime(0.015 + Math.random() * 0.05, ct);
+      pg.gain.exponentialRampToValueAtTime(0.0001, ct + cdur);
+      pop.connect(pbp); pbp.connect(pg); pg.connect(out);
+      pop.start(ct, Math.random()); pop.stop(ct + cdur + 0.02);
+    }
+  }
+  function tone(freq, dur, vol, when) {
+    if (!soundOn) return;
+    var ac = ensureAudio();
+    if (!ac) return;
+    var t = ac.currentTime + (when || 0);
+    var osc = ac.createOscillator();
+    var gain = ac.createGain();
+    osc.type = "sine";
+    osc.frequency.value = freq;
+    gain.gain.setValueAtTime(0, t);
+    gain.gain.linearRampToValueAtTime(vol, t + 0.015);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    osc.connect(gain); gain.connect(countOut());
+    osc.start(t); osc.stop(t + dur + 0.05);
+  }
+  // 1秒ごとの短い「テン」
+  function beep() { tone(1046.5, 0.14, 0.14, 0); }
+  function chime() {
+    // 除夜の鐘っぽい低い鐘 + 明るい和音
+    tone(196, 2.6, 0.22, 0);
+    tone(294, 2.2, 0.10, 0.02);
+    tone(523.25, 1.4, 0.14, 0.35);
+    tone(659.25, 1.4, 0.14, 0.55);
+    tone(783.99, 1.8, 0.16, 0.75);
+    tone(1046.5, 2.2, 0.16, 0.95);
+  }
+  soundBtn.addEventListener("click", function () {
+    soundOn = !soundOn;
+    soundBtn.setAttribute("aria-pressed", soundOn ? "true" : "false");
+    soundBtn.textContent = soundOn ? "🔔 カウント音 ON" : "🔔 カウント音 OFF";
+    ensureAudio();
+    applySoundGains();
+    if (soundOn) beep();
+  });
+  fireworkSoundBtn.addEventListener("click", function () {
+    fireworksSoundOn = !fireworksSoundOn;
+    fireworkSoundBtn.setAttribute("aria-pressed", fireworksSoundOn ? "true" : "false");
+    fireworkSoundBtn.textContent = fireworksSoundOn ? "🎆 花火の音 ON" : "🎆 花火の音 OFF";
+    ensureAudio();
+    applySoundGains();
+    // ONにしたら確認用に1発だけあげる（OFFのときは無音のまま）
+    if (fireworksSoundOn) launch(0.5);
+  });
+
+  /* ---------- 玄人向け：残り秒数（小数点以下まで） ---------- */
+  var expertSecondsEl = document.getElementById("expertSeconds");
+  function renderExpertSeconds() {
+    var now = nowMs();
+    var p = jstParts(now);
+    var remainSec = Math.max(0, (newYearMs(p.year + 1) - now) / 1000);
+    var whole = Math.floor(remainSec);
+    var frac = Math.floor((remainSec - whole) * 100);
+    expertSecondsEl.textContent =
+      whole.toLocaleString("ja-JP") + "." + pad(frac);
+  }
+  renderExpertSeconds();
+  setInterval(renderExpertSeconds, 50);
+
+  render();
+  setInterval(render, 200);
+  // そっと1発だけ
+  setTimeout(function () { launch(0.5); }, 700);
+})();
+</script>
+</body>
+</html>
