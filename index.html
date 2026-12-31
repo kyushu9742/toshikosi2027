@@ -74,6 +74,8 @@
     filter: drop-shadow(0 4px 22px rgba(245,158,11,.4));
   }
   .big .unit { font-size: .36em; margin: 0 .08em 0 .04em; }
+  /* 日数まで出すとき（2028年まで等）は、スマホでも1行に収まる大きさに */
+  .big.long { font-size: clamp(36px, 11.5vw, 96px); }
   .big.tick { animation: pop .22s ease-out; }
   @keyframes pop { 0% { transform: translateY(-3px);} 100% { transform: translateY(0);} }
   body.final .big { animation: pulse .3s ease-in-out infinite alternate; }
@@ -358,7 +360,12 @@
   function render() {
     var now = nowMs();
     var p = jstParts(now);
-    var isNewYearsDay = (p.month === 0 && p.day === 1);
+    // 2027年1月1日は、日の出（6:49）を過ぎて1分たったら（6:50〜）
+    // お祝い画面を終えて、2028年の年越しまでのカウントダウンに切り替える。
+    // それまでは元日としてお祝い／日の出カウントダウンを出す。
+    var afterSunriseCountdown =
+      (p.year === 2027 && now >= SUNRISE_MS + 60000);
+    var isNewYearsDay = (p.month === 0 && p.day === 1) && !afterSunriseCountdown;
     var targetYear = isNewYearsDay ? p.year + 1 : (now < newYearMs(p.year + 1) ? p.year + 1 : p.year + 1);
     // Countdown target: next Jan 1 JST (on Jan 1 itself we celebrate instead)
     var target = newYearMs(p.year + 1);
@@ -423,6 +430,7 @@
         }
         els.toYear.textContent = 2027;
         els.mainTitle.textContent = "日の出まで";
+        els.big.classList.remove("long");
         var sTotalSec = Math.max(0, Math.ceil((SUNRISE_MS - now) / 1000));
         var sHours = Math.floor(sTotalSec / 3600);
         var sMins = Math.floor((sTotalSec % 3600) / 60);
@@ -469,6 +477,11 @@
         var rSec = Math.max(0, Math.ceil((SUNRISE_MS - now) / 1000));
         nextText = "日の出まで あと " + Math.floor(rSec / 3600) + "時間" +
           pad(Math.floor((rSec % 3600) / 60)) + "分" + pad(rSec % 60) + "秒";
+      } else if (p.year === 2027 && now < SUNRISE_MS + 60000) {
+        // 日の出のあと1分間だけお祝い画面を出し、切り替わりまで数える
+        var switchSec = Math.max(0, Math.ceil((SUNRISE_MS + 60000 - now) / 1000));
+        nextText = "🌅 日の出だよ　あと" + switchSec +
+          "秒で2028年の年越しカウントダウン";
       } else if (p.year === 2027) {
         nextText = "🌅 日の出だよ　" + nextText;
       }
@@ -498,6 +511,7 @@
     var secs = totalSec % 60;
     var totalMins = Math.floor(totalSec / 60);
 
+    els.big.classList.toggle("long", days >= 1);
     if (days >= 1) {
       els.big.innerHTML = days + '<span class="unit">日</span>' + hours + '<span class="unit">時間</span>' +
         pad(mins) + '<span class="unit">分</span>' + pad(secs) + '<span class="unit">秒</span>';
@@ -509,7 +523,9 @@
         : mins + "分" + pad(secs) + "秒";
     }
     els.message.textContent = messageFor(diff, p);
-    document.title = "年越しまで あと" + totalMins + "分" + pad(secs) + "秒";
+    document.title = days >= 1
+      ? (p.year + 1) + "年の年越しまで あと" + days + "日" + hours + "時間" + pad(mins) + "分" + pad(secs) + "秒"
+      : "年越しまで あと" + totalMins + "分" + pad(secs) + "秒";
 
     document.body.classList.toggle("final", totalSec <= 10 && totalSec > 0);
 
