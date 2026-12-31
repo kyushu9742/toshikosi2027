@@ -126,6 +126,14 @@
   .celebrate .big { font-size: clamp(40px, 12vw, 96px); white-space: normal; }
   .celebrate .message { font-size: clamp(20px, 5.6vw, 28px); color: #ffd98a; margin-top: 14px; }
   .next-line { margin-top: 18px; font-size: 15px; font-weight: 700; color: #e9d5ff; font-variant-numeric: tabular-nums; }
+  .expert-seconds {
+    margin: 22px 0 0; padding: 9px 18px; border-radius: 999px;
+    background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.16);
+    font-size: 14px; font-weight: 700; color: #cdbcf5;
+    font-variant-numeric: tabular-nums; letter-spacing: .03em;
+  }
+  .expert-seconds .label { color: #d8b4fe; margin-right: .6em; }
+  .expert-seconds .value { color: #fff3d6; font-size: 17px; }
   @media (prefers-reduced-motion: reduce) {
     .stars i, .big.tick, body.final .big { animation: none; }
   }
@@ -166,6 +174,8 @@
     <button type="button" id="soundBtn" aria-pressed="false">🔔 カウント音 OFF</button>
     <button type="button" id="fireworkSoundBtn" aria-pressed="false">🎆 花火の音 OFF</button>
   </div>
+
+  <p class="expert-seconds"><span class="label">玄人向け</span>あと <span class="value" id="expertSeconds">--</span> 秒</p>
 </main>
 
 <script>
@@ -652,6 +662,20 @@
     // ONにしたら確認用に1発だけあげる（OFFのときは無音のまま）
     if (fireworksSoundOn) launch(0.5);
   });
+
+  /* ---------- 玄人向け：残り秒数（小数点以下まで） ---------- */
+  var expertSecondsEl = document.getElementById("expertSeconds");
+  function renderExpertSeconds() {
+    var now = Date.now();
+    var p = jstParts(now);
+    var remainSec = Math.max(0, (newYearMs(p.year + 1) - now) / 1000);
+    var whole = Math.floor(remainSec);
+    var frac = Math.floor((remainSec - whole) * 100);
+    expertSecondsEl.textContent =
+      whole.toLocaleString("ja-JP") + "." + pad(frac);
+  }
+  renderExpertSeconds();
+  setInterval(renderExpertSeconds, 50);
 
   render();
   setInterval(render, 200);
